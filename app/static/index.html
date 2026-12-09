@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrustPath</title>
+<style>
+:root{--navy:#0a1f44;--navy2:#16336b;--bg:#f4f6fb;--line:#e3e8f2;--g:#126c35;--gb:#d9f5e3;--a:#8a5a00;--ab:#fff0cc;--r:#a31f1f;--rb:#fde0e0}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--navy)}
+nav{background:var(--navy);color:#fff;padding:14px 32px;display:flex;justify-content:space-between;align-items:center}
+nav b{font-size:20px;letter-spacing:.5px}nav a{color:#bcd0ff;text-decoration:none;font-size:14px}
+.hero{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:56px 32px 80px;text-align:center}
+.hero h1{margin:0 0 10px;font-size:40px}.hero p{margin:0;color:#c9d8ff;font-size:17px}
+.wrap{max-width:1100px;margin:-48px auto 40px;padding:0 20px}
+.card{background:#fff;border-radius:14px;box-shadow:0 4px 18px #0a1f4422;padding:22px;margin-bottom:18px}
+.card h3{margin:0 0 14px;font-size:16px;text-transform:uppercase;letter-spacing:.8px;color:var(--navy2)}
+.demo{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:var(--navy);color:#fff;font-weight:600}
+button:hover{background:var(--navy2)}button.alt{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.who{text-align:left;padding:14px}.who small{display:block;font-weight:400;color:#bcd0ff;margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:18px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.top{display:flex;gap:22px;align-items:center}
+.ring{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ring div{width:90px;height:90px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:30px;font-weight:800}
+.chip{display:inline-block;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:700}
+.green{background:var(--gb);color:var(--g)}.amber{background:var(--ab);color:var(--a)}.red{background:var(--rb);color:var(--r)}
+ul{list-style:none;padding:0;margin:12px 0 0}li{padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.peers{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.peers button.on{background:var(--navy);color:#fff}
+.chat{height:260px;overflow:auto;background:var(--bg);border-radius:10px;padding:12px}
+.msg{max-width:80%;padding:8px 12px;border-radius:12px;margin:8px 0;background:#fff;font-size:14px}
+.msg.me{margin-left:auto;background:var(--navy);color:#fff}.msg .by{font-size:11px;opacity:.7}
+.warn{margin-top:6px;padding:6px 8px;border-radius:8px;font-size:12px;text-align:left}
+.warn.high{background:var(--rb);color:var(--r)}.warn.medium{background:var(--ab);color:var(--a)}
+.send{display:flex;gap:8px;margin-top:10px}.send input{flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--line);font:inherit}
+.note{font-size:12px;color:#5a6b8c;margin-top:8px}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:10px;display:none;max-width:90%}
+#dash{display:none}
+</style></head><body>
+<nav><b>TrustPath</b><a href="/docs">API docs</a></nav>
+<section class="hero"><h1>Verify before you trust. Both sides.</h1><p>Check consultants and students, chat with live warnings, and connect only when both are verified.</p></section>
+<div class="wrap">
+<div class="card"><h3>Demo panel</h3><div class="demo" id="demo"></div></div>
+<div id="dash">
+ <div class="grid">
+  <div class="card"><h3 id="ptitle">Profile</h3><div class="top"><div class="ring" id="ring"><div id="score"></div></div>
+   <div><div id="pname" style="font-size:20px;font-weight:700"></div><div style="margin:6px 0"><span id="status" class="chip"></span> <span id="risk" class="chip"></span></div><div id="contact" class="note"></div></div></div>
+   <ul id="reasons"></ul><div id="details" class="note"></div>
+   <div id="privacy" style="margin-top:16px"><h3>Privacy toggles</h3>
+    <div class="toggle"><span>Share my GPA</span><input type="checkbox" id="c_gpa"></div>
+    <div class="toggle"><span>Share my target countries</span><input type="checkbox" id="c_cty"></div></div>
+  </div>
+  <div class="card"><h3>Chat</h3><div class="peers" id="peers"></div>
+   <div id="peerinfo" class="note" style="margin:0 0 10px"></div>
+   <div class="chat" id="chat"></div>
+   <div class="send"><input id="text" placeholder="Type a message..."><button id="sendbtn">Send</button></div>
+   <div class="note">Flags are warnings, not verdicts. Both sides see them.</div>
+   <div style="margin-top:14px"><button id="hs">Start Handshake</button> <span id="hsres" class="note"></span></div>
+  </div>
+ </div>
+</div></div>
+<div id="toast"></div>
+<script>
+let token=null,me=null,peer=null,users=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4500)}
+async function api(path,method='GET',body){
+  const r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});
+  const j=await r.json();if(!r.ok)throw new Error(j.detail||'Request failed');return j}
+const col=t=>t.status==='verified'?'green':(t.risk==='medium'?'amber':'red');
+const hex={green:'#1f9d55',amber:'#e0a100',red:'#d64545'};
+async function init(){
+  users=await (await fetch('/api/users')).json();
+  $('demo').innerHTML=users.map(u=>`<button class="who" data-id="${u.id}">${esc(u.name)}<small>${u.role}</small></button>`).join('');
+  document.querySelectorAll('.who').forEach(b=>b.onclick=()=>login(+b.dataset.id));
+}
+async function login(id){
+  const r=await (await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:id})})).json();
+  token=r.token;me=r.user;$('dash').style.display='block';
+  const others=users.filter(u=>u.role!==me.role);peer=others[0].id;
+  $('peers').innerHTML=others.map(u=>`<button class="alt" data-id="${u.id}">${esc(u.name)}</button>`).join('');
+  document.querySelectorAll('#peers button').forEach(b=>b.onclick=()=>{peer=+b.dataset.id;loadPeer()});
+  $('privacy').style.display=me.role==='student'?'block':'none';
+  $('hsres').textContent='';await loadMe();await loadPeer();
+  $('dash').scrollIntoView({behavior:'smooth'});
+}
+async function loadMe(){
+  const p=await api('/api/profile/'+me.id);const t=p.trust,c=col(t);
+  $('ring').style.background=`conic-gradient(${hex[c]} ${t.score*3.6}deg,#e3e8f2 0)`;
+  $('score').textContent=t.score;$('pname').textContent=p.name;
+  $('ptitle').textContent='Your profile ('+p.role+')';
+  $('status').className='chip '+c;$('status').textContent=t.status;
+  $('risk').className='chip '+c;$('risk').textContent=t.risk+' risk';
+  $('contact').textContent='';
+  $('reasons').innerHTML=t.reasons.map(r=>`<li>${r.ok?'&#9989;':'&#9888;&#65039;'} ${esc(r.text)}</li>`).join('');
+  $('details').textContent=p.role==='consultant'?`${p.business_name} (${p.license_no})`:`GPA ${p.gpa}, targets: ${p.countries.join(', ')}`;
+  if(p.consent){$('c_gpa').checked=p.consent.share_gpa;$('c_cty').checked=p.consent.share_countries}
+}
+async function loadPeer(){
+  document.querySelectorAll('#peers button').forEach(b=>b.classList.toggle('on',+b.dataset.id===peer));
+  const p=await api('/api/profile/'+peer);const t=p.trust;
+  let info=`<span class="chip ${col(t)}">${t.status} ${t.score}/100</span> <b>${esc(p.name)}</b> | `;
+  if(p.role==='consultant')info+=esc(p.business_name)+' | ';
+  else info+=`GPA: ${p.gpa??'hidden'} | Countries: ${p.countries?esc(p.countries.join(', ')):'hidden'} | `;
+  info+=p.contact==='locked'?'Contact locked until handshake':`${esc(p.email)} ${esc(p.phone)}`;
+  $('peerinfo').innerHTML=info+'<br>'+t.reasons.filter(r=>!r.ok).map(r=>'&#9888;&#65039; '+esc(r.text)).join(' ');
+  await loadChat();
+}
+async function loadChat(){
+  const ms=await api('/api/messages/'+peer);
+  $('chat').innerHTML=ms.map(m=>`<div class="msg ${m.sender_id===me.id?'me':''}"><div class="by">${m.sender_id===me.id?'You':esc(users.find(u=>u.id===m.sender_id).name)}</div>${esc(m.text)}`+
+   m.flags.map(f=>`<div class="warn ${f.risk}">${f.risk==='high'?'&#128680;':'&#9888;&#65039;'} ${esc(f.reason)}</div>`).join('')+'</div>').join('')||'<div class="note">No messages yet.</div>';
+  $('chat').scrollTop=1e9;
+}
+async function send(){
+  const text=$('text').value.trim();if(!text)return;
+  try{await api('/api/messages','POST',{to_id:peer,text});$('text').value='';await loadChat()}catch(e){toast(e.message)}
+}
+$('sendbtn').onclick=send;$('text').onkeydown=e=>{if(e.key==='Enter')send()};
+async function saveConsent(){
+  try{await api('/api/consent','PUT',{share_gpa:$('c_gpa').checked,share_countries:$('c_cty').checked});toast('Privacy settings saved')}catch(e){toast(e.message)}
+}
+$('c_gpa').onchange=$('c_cty').onchange=saveConsent;
+$('hs').onclick=async()=>{
+  try{const r=await api('/api/handshake','POST',{peer_id:peer});
+    $('hsres').innerHTML=`Handshake ready: <a href="${r.url}" target="_blank">${location.origin}${r.url}</a>`;await loadPeer()}
+  catch(e){$('hsres').textContent=e.message;toast(e.message)}
+};
+init();
+</script></body></html>
