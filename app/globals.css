@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-canvas text-slate-700 antialiased;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  h1, h2, h3, h4 { @apply font-semibold tracking-tight text-navy; }
+  :focus-visible { @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-white; }
+  ::selection { background: #dce7ff; }
+}
+
+@layer utilities {
+  .hero-gradient {
+    background:
+      radial-gradient(60% 50% at 80% 0%, rgba(47,107,255,.35) 0%, rgba(47,107,255,0) 70%),
+      linear-gradient(135deg, #0B1F4B 0%, #0F2A63 55%, #12306E 100%);
+  }
+  .grid-pattern {
+    background-image:
+      linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(70% 70% at 50% 30%, #000 30%, transparent 100%);
+  }
+  .text-balance { text-wrap: balance; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
